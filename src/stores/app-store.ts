@@ -23,6 +23,8 @@ interface AppState {
   batches: Batch[]
   orders: Order[]
   customers: Customer[]
+  locations: string[]
+  labels: string[]
   activeBatchId: string | null
 
   setAuthed: (v: boolean) => void
@@ -34,6 +36,8 @@ interface AppState {
   setBatches: (batches: Batch[]) => void
   setOrders: (orders: Order[]) => void
   setCustomers: (customers: Customer[]) => void
+  setLocations: (locations: string[]) => void
+  setLabels: (labels: string[]) => void
 
   addBatch: (b: Omit<Batch, 'batchId' | 'status' | 'createdAt'>) => Batch
   updateBatch: (id: string, updates: Partial<Batch>) => void
@@ -47,6 +51,12 @@ interface AppState {
   addCustomer: (c: Omit<Customer, 'customerId' | 'createdAt'>) => Customer
   updateCustomer: (id: string, updates: Partial<Customer>) => void
   deleteCustomer: (id: string) => void
+
+  addLocation: (loc: string) => void
+  deleteLocation: (loc: string) => void
+
+  addLabel: (label: string) => void
+  deleteLabel: (label: string) => void
 
   // Derived helpers
   getOrdersForBatch: (batchId: string) => Order[]
@@ -66,6 +76,8 @@ export const useAppStore = create<AppState>()(
       batches: [],
       orders: [],
       customers: [],
+      locations: [],
+      labels: [],
       activeBatchId: null,
 
       setAuthed: (v) => set({ authed: v }),
@@ -76,6 +88,8 @@ export const useAppStore = create<AppState>()(
       setBatches: (batches) => set({ batches }),
       setOrders: (orders) => set({ orders }),
       setCustomers: (customers) => set({ customers }),
+      setLocations: (locations) => set({ locations }),
+      setLabels: (labels) => set({ labels }),
 
       // ── Batches ──────────────────────────────────────────────────────────────
       addBatch: (b) => {
@@ -145,6 +159,32 @@ export const useAppStore = create<AppState>()(
       deleteCustomer: (id) => {
         set(s => ({ customers: s.customers.filter(c => c.customerId !== id) }))
         deleteDoc(doc(db, 'customers', id)).catch(console.error)
+      },
+
+      // ── Locations ────────────────────────────────────────────────────────────
+      addLocation: (loc: string) => {
+        set(s => {
+          if (s.locations.includes(loc)) return s
+          return { locations: [...s.locations, loc] }
+        })
+        setDoc(doc(db, 'locations', loc), { name: loc, createdAt: new Date().toISOString().slice(0, 10) }).catch(console.error)
+      },
+      deleteLocation: (loc: string) => {
+        set(s => ({ locations: s.locations.filter(l => l !== loc) }))
+        deleteDoc(doc(db, 'locations', loc)).catch(console.error)
+      },
+
+      // ── Labels ───────────────────────────────────────────────────────────────
+      addLabel: (label: string) => {
+        set(s => {
+          if (s.labels.includes(label)) return s
+          return { labels: [...s.labels, label] }
+        })
+        setDoc(doc(db, 'labels', label), { name: label, createdAt: new Date().toISOString().slice(0, 10) }).catch(console.error)
+      },
+      deleteLabel: (label: string) => {
+        set(s => ({ labels: s.labels.filter(l => l !== label) }))
+        deleteDoc(doc(db, 'labels', label)).catch(console.error)
       },
 
       // ── Derived ──────────────────────────────────────────────────────────────

@@ -11,15 +11,27 @@ export function useAuthSync() {
   const setLoading = useAppStore(s => s.setLoading)
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setAuthed(true)
-      } else {
-        setAuthed(false)
-        setLoading(true) // reset data loader for next login
+    let timeout: NodeJS.Timeout
+    try {
+      const unsub = onAuthStateChanged(auth, (user) => {
+        if (user) {
+          setAuthed(true)
+        } else {
+          setAuthed(false)
+          setLoading(true) // reset data loader for next login
+        }
+        setAuthChecked(true) // first check done — stop showing splash
+      })
+      timeout = setTimeout(() => {
+        setAuthChecked(true) // Fallback: ensure auth is checked after 3s
+      }, 3000)
+      return () => {
+        unsub()
+        clearTimeout(timeout)
       }
-      setAuthChecked(true) // first check done — stop showing splash
-    })
-    return () => unsub()
+    } catch (e) {
+      console.error('Auth sync error:', e)
+      setAuthChecked(true)
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 }

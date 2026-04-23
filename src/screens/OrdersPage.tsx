@@ -1,11 +1,10 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useAppStore } from '@/stores/app-store'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, Btn, Badge, Avatar, SellerBadge, PaymentBadge, Icon, EmptyState, SearchInput, Modal, Input, SelectInput, Textarea } from '@/components/ui'
 import { fmtIDR, fmtForeign, fmtDate } from '@/lib/utils'
-import { LABELS } from '@/domain/types'
 
 type NavigateTo = (p: { id: string; [k: string]: string }) => void
 
@@ -26,7 +25,6 @@ const SORT_OPTIONS = [
   { value: 'loc_asc', label: 'Lokasi A→Z' },
   { value: 'loc_desc', label: 'Lokasi Z→A' },
 ]
-const DEFAULT_LOCATIONS = ['Don Quijote', 'Matsumoto Kiyoshi', 'Uniqlo', 'GU', 'Yodobashi', 'Bic Camera', 'Tokyu Hands', 'Loft', '7-Eleven', 'FamilyMart', 'Lawson', 'Amazon JP']
 
 function FilterDropdown({ label, value, onChange, options, active }: {
   label: string; value: string; onChange: (v: string) => void
@@ -56,6 +54,63 @@ function FilterDropdown({ label, value, onChange, options, active }: {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+function LabelDropdown({ value, onChange, labels, onAddLabel }: {
+  value: string; onChange: (v: string) => void
+  labels: string[]; onAddLabel: (label: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [newLabel, setNewLabel] = useState('')
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-sm font-medium text-gray-700">Kategori / Label</label>
+      <div className="relative">
+        <button type="button" onClick={() => setOpen(o => !o)}
+          className="w-full flex items-center justify-between px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4845D2]/25 focus:border-[#4845D2] bg-white text-left">
+          <span className={value ? 'text-gray-900' : 'text-gray-400'}>{value || 'Pilih kategori...'}</span>
+          <Icon n="chevdown" size={14} className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-10" onClick={() => { setOpen(false); setAdding(false) }} />
+            <div className="absolute left-0 right-0 top-full mt-1.5 z-20 bg-white border border-gray-100 rounded-2xl shadow-xl overflow-hidden max-h-56 flex flex-col">
+              <div className="overflow-y-auto flex-1">
+                {labels.map(lbl => (
+                  <button key={lbl} type="button" onClick={() => { onChange(lbl); setOpen(false) }}
+                    className={`w-full flex items-center justify-between px-4 py-2.5 text-sm text-left hover:bg-gray-50 transition-colors ${value === lbl ? 'text-[#4845D2] font-semibold bg-indigo-50/50' : 'text-gray-700'}`}>
+                    {lbl}{value === lbl && <Icon n="check" size={14} className="text-[#4845D2]" />}
+                  </button>
+                ))}
+              </div>
+              <div className="border-t border-gray-100 p-2">
+                {!adding ? (
+                  <button type="button" onClick={() => setAdding(true)}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-[#4845D2] font-medium hover:bg-indigo-50 transition-colors">
+                    <Icon n="plus" size={14} />Tambah kategori baru
+                  </button>
+                ) : (
+                  <div className="flex gap-2">
+                    <input autoFocus value={newLabel} onChange={e => setNewLabel(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' && newLabel.trim()) { onAddLabel(newLabel.trim()); onChange(newLabel.trim()); setNewLabel(''); setAdding(false); setOpen(false) }
+                        if (e.key === 'Escape') setAdding(false)
+                      }}
+                      placeholder="Nama kategori..."
+                      className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4845D2]/25 focus:border-[#4845D2]" />
+                    <button type="button"
+                      onClick={() => { if (newLabel.trim()) { onAddLabel(newLabel.trim()); onChange(newLabel.trim()); setNewLabel(''); setAdding(false); setOpen(false) } }}
+                      className="shrink-0 px-3 py-1.5 bg-[#4845D2] text-white rounded-lg text-sm font-medium hover:bg-[#3c39b8]">Tambah</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   )
 }
@@ -102,10 +157,10 @@ function LocationDropdown({ value, onChange, locations, onAddLocation }: {
                         if (e.key === 'Escape') setAdding(false)
                       }}
                       placeholder="Nama toko / lokasi..."
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4845D2]/25 focus:border-[#4845D2]" />
+                      className="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4845D2]/25 focus:border-[#4845D2]" />
                     <button type="button"
                       onClick={() => { if (newLoc.trim()) { onAddLocation(newLoc.trim()); onChange(newLoc.trim()); setNewLoc(''); setAdding(false); setOpen(false) } }}
-                      className="px-3 py-1.5 bg-[#4845D2] text-white rounded-lg text-sm font-medium hover:bg-[#3c39b8]">Tambah</button>
+                      className="shrink-0 px-3 py-1.5 bg-[#4845D2] text-white rounded-lg text-sm font-medium hover:bg-[#3c39b8]">Tambah</button>
                   </div>
                 )}
               </div>
@@ -121,6 +176,10 @@ function CreateOrderModal({ onClose }: { onClose: () => void }) {
   const customers = useAppStore(s => s.customers)
   const addOrder = useAppStore(s => s.addOrder)
   const addCustomer = useAppStore(s => s.addCustomer)
+  const locations = useAppStore(s => s.locations)
+  const labels = useAppStore(s => s.labels)
+  const storeAddLocation = useAppStore(s => s.addLocation)
+  const storeAddLabel = useAppStore(s => s.addLabel)
   const activeBatchId = useAppStore(s => s.activeBatchId)
   const getRateForBatch = useAppStore(s => s.getRateForBatch)
   const getBatchCountry = useAppStore(s => s.getBatchCountry)
@@ -132,14 +191,16 @@ function CreateOrderModal({ onClose }: { onClose: () => void }) {
   const [custMode, setCustMode] = useState<'existing' | 'new'>('existing')
   const [custId, setCustId] = useState(customers[0]?.customerId || '')
   const [newCust, setNewCust] = useState({ name: '', phone: '' })
-  const [label, setLabel] = useState('Skincare')
+  const [label, setLabel] = useState(labels[0] || '')
   const [buyLocation, setBuyLocation] = useState('')
-  const [locations, setLocations] = useState(DEFAULT_LOCATIONS)
   const [items, setItems] = useState([{ itemName: '', quantity: 1, pricePerItem: '' as string | number }])
   const [shippingFee, setShippingFee] = useState('50000')
   const [notes, setNotes] = useState('')
 
-  const addLocation = (loc: string) => setLocations(prev => prev.includes(loc) ? prev : [...prev, loc])
+  useEffect(() => {
+    if (labels.length > 0 && !label) setLabel(labels[0])
+  }, [labels, label])
+
   const totalForeign = items.reduce((s, i) => s + Number(i.pricePerItem) * Number(i.quantity), 0)
   const totalIDR = Math.round(totalForeign * customRate)
   const grandTotal = totalIDR + Number(shippingFee)
@@ -193,9 +254,8 @@ function CreateOrderModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <SelectInput label="Kategori / Label" value={label} onChange={e => setLabel(e.target.value)}
-            options={LABELS.map(l => ({ value: l, label: l }))} />
-          <LocationDropdown value={buyLocation} onChange={setBuyLocation} locations={locations} onAddLocation={addLocation} />
+          <LabelDropdown value={label} onChange={setLabel} labels={labels} onAddLabel={storeAddLabel} />
+          <LocationDropdown value={buyLocation} onChange={setBuyLocation} locations={locations} onAddLocation={storeAddLocation} />
         </div>
 
         {/* Exchange rate */}
@@ -232,8 +292,17 @@ function CreateOrderModal({ onClose }: { onClose: () => void }) {
                   placeholder="Nama item" value={item.itemName} onChange={e => setItem(idx, 'itemName', e.target.value)} />
                 <input type="number" min="1" className="col-span-2 px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4845D2]/25 focus:border-[#4845D2] text-center"
                   placeholder="Qty" value={item.quantity} onChange={e => setItem(idx, 'quantity', e.target.value)} />
-                <input type="number" className="col-span-4 px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4845D2]/25 focus:border-[#4845D2]"
-                  placeholder={`Harga (${sym})`} value={item.pricePerItem} onChange={e => setItem(idx, 'pricePerItem', e.target.value)} />
+                <input
+                  type="text" inputMode="numeric"
+                  className="col-span-4 px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4845D2]/25 focus:border-[#4845D2]"
+                  placeholder={`Harga (${sym})`}
+                  value={item.pricePerItem !== '' && item.pricePerItem !== undefined ? new Intl.NumberFormat('id-ID').format(Number(item.pricePerItem)) : ''}
+                  onChange={e => {
+                    let raw = e.target.value.replace(/\D/g, '')
+                    if (raw.length > 6) raw = raw.slice(0, 6)
+                    setItem(idx, 'pricePerItem', raw)
+                  }}
+                />
                 {items.length > 1 && (
                   <button onClick={() => removeItem(idx)} className="col-span-1 text-gray-300 hover:text-red-400 transition-colors flex items-center justify-center">
                     <Icon n="trash" size={15} />
@@ -315,22 +384,24 @@ export function OrdersPage({ activePage, onNavigate, navigateTo }: {
         <div className="flex flex-col gap-2">
           {filtered.map(o => (
             <Card key={o.orderId} padding={false} onClick={() => navigateTo({ id: 'orderDetail', orderId: o.orderId })}>
-              <div className="flex items-center gap-3 px-4 py-3.5">
+              <div className="flex items-start gap-3 px-4 py-3.5">
                 <Avatar name={o.customerName} size="md" />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-                    <span className="font-semibold text-gray-900 text-sm">{o.customerName}</span>
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <span className="font-semibold text-gray-900 text-sm leading-tight">{o.customerName}</span>
+                    <span className="text-sm font-bold text-gray-900 shrink-0">{fmtIDR(o.grandTotalIDR)}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1 mb-1">
                     <Badge variant="purple">{o.label}</Badge>
                     {o.buyLocation && <Badge variant="default"><Icon n="mappin" size={11} />{o.buyLocation}</Badge>}
                   </div>
-                  <div className="text-xs text-gray-400 truncate">{o.items.map(i => `${i.itemName} ×${i.quantity}`).join(' · ')}</div>
-                  <div className="text-xs text-gray-300 mt-0.5">{fmtDate(o.createdAt)}</div>
-                </div>
-                <div className="flex flex-col items-end gap-1.5">
-                  <span className="text-sm font-bold text-gray-900">{fmtIDR(o.grandTotalIDR)}</span>
-                  <div className="flex gap-1 flex-wrap justify-end">
-                    <SellerBadge status={o.sellerStatus} />
-                    <PaymentBadge status={o.paymentStatus} />
+                  <div className="text-xs text-gray-400 truncate mb-1">{o.items.map(i => `${i.itemName} ×${i.quantity}`).join(' · ')}</div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-xs text-gray-300">{fmtDate(o.createdAt)}</div>
+                    <div className="flex gap-1 flex-wrap justify-end">
+                      <SellerBadge status={o.sellerStatus} />
+                      <PaymentBadge status={o.paymentStatus} />
+                    </div>
                   </div>
                 </div>
               </div>

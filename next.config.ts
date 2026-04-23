@@ -1,9 +1,8 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  experimental: {
-    turbo: {},
-  },
+  output: 'export',
+  turbopack: {},
 }
 
 export default nextConfig

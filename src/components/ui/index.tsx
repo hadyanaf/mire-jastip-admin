@@ -115,6 +115,16 @@ export function Input({ label, value, onChange, placeholder, type = 'text', clas
   min?: string
   step?: string
 }) {
+  const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    let numericOnly = e.target.value.replace(/\D/g, '')
+    if (numericOnly.length > 7) numericOnly = numericOnly.slice(0, 7)
+    const newEvent = {
+      ...e,
+      target: { ...e.target, value: numericOnly }
+    } as React.ChangeEvent<HTMLInputElement>
+    onChange?.(newEvent)
+  }
+
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
       {label && (
@@ -123,9 +133,10 @@ export function Input({ label, value, onChange, placeholder, type = 'text', clas
         </label>
       )}
       <input
-        type={type}
-        value={value}
-        onChange={onChange}
+        type={type === 'number' ? 'text' : type}
+        inputMode={type === 'number' ? 'numeric' : undefined}
+        value={type === 'number' && value !== '' && value !== undefined ? new Intl.NumberFormat('id-ID').format(Number(value)) : value}
+        onChange={type === 'number' ? handleNumberChange : onChange}
         placeholder={placeholder}
         required={required}
         readOnly={readOnly}
@@ -287,7 +298,7 @@ export function StatCard({ label, value, sub, accent, icon }: {
         <span className="text-xs font-medium text-gray-500 uppercase tracking-wide">{label}</span>
         {icon && <span className={cn('w-8 h-8 rounded-xl flex items-center justify-center text-base', accent || 'bg-indigo-50 text-indigo-500')}>{icon}</span>}
       </div>
-      <div className="text-2xl font-bold text-gray-900 mt-1">{value}</div>
+      <div className="text-[clamp(1rem,4.5vw,1.5rem)] font-bold text-gray-900 mt-1 leading-tight break-words">{value}</div>
       {sub && <div className="text-xs text-gray-400">{sub}</div>}
     </Card>
   )

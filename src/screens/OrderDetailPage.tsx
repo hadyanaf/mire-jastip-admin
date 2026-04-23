@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useAppStore } from '@/stores/app-store'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, Btn, Avatar, Badge, Icon, Divider, Textarea, Modal, Input, Toast } from '@/components/ui'
@@ -31,6 +31,9 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
   const [pendingSeller, setPendingSeller] = useState<string | null>(null)
   const [pendingPay, setPendingPay] = useState<string | null>(null)
   const [toast, setToast] = useState({ visible: false, message: '' })
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+  const [showReceiptFull, setShowReceiptFull] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (order) { setDpInput(order.dpAmount || ''); setNotesVal(order.notes || ''); setPendingSeller(null); setPendingPay(null) }
@@ -68,6 +71,32 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
   }
 
   const saveNotes = () => { updateOrder(orderId, { notes: notesVal }); setEditNotes(false); showToast('Catatan disimpan') }
+
+  const handleReceiptUpload = (file: File) => {
+    setUploadProgress(0)
+    const img = new Image()
+    const url = URL.createObjectURL(file)
+    img.onload = () => {
+      const MAX = 1000
+      const scale = Math.min(1, MAX / Math.max(img.width, img.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(img.width * scale)
+      canvas.height = Math.round(img.height * scale)
+      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(url)
+      const base64 = canvas.toDataURL('image/jpeg', 0.75)
+      updateOrder(orderId, { receiptImageUrl: base64 })
+      setUploadProgress(null)
+      showToast('Foto struk berhasil disimpan')
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); setUploadProgress(null); showToast('Gagal memproses foto') }
+    img.src = url
+  }
+
+  const handleRemoveReceipt = () => {
+    updateOrder(orderId, { receiptImageUrl: undefined })
+    showToast('Foto struk dihapus')
+  }
 
   return (
     <AppShell activePage={activePage} onNavigate={onNavigate}
@@ -148,12 +177,57 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
 
           {/* Receipt */}
           <Card>
-            <div className="font-semibold text-gray-700 text-sm mb-3">Foto Struk</div>
-            <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 flex flex-col items-center gap-2 text-gray-400">
-              <Icon n="camera" size={28} />
-              <div className="text-sm">Upload foto struk pembelian</div>
-              {!isReadOnly && <Btn variant="secondary" size="sm">Pilih Foto</Btn>}
+            <div className="flex items-center justify-between mb-3">
+              <div className="font-semibold text-gray-700 text-sm">Foto Struk</div>
+              {order.receiptImageUrl && !isReadOnly && (
+                <Btn variant="ghost" size="xs" icon={<Icon n="trash" size={13} />} onClick={handleRemoveReceipt} className="text-red-400">Hapus</Btn>
+              )}
             </div>
+
+            {order.receiptImageUrl ? (
+              <>
+                <img
+                  src={order.receiptImageUrl}
+                  alt="Foto struk"
+                  className="w-full rounded-xl object-cover cursor-pointer max-h-72"
+                  onClick={() => setShowReceiptFull(true)}
+                />
+                {!isReadOnly && (
+                  <button
+                    className="mt-2 w-full text-xs text-center text-gray-400 hover:text-[#4845D2] transition-colors"
+                    onClick={() => fileInputRef.current?.click()}
+                  >Ganti foto</button>
+                )}
+              </>
+            ) : (
+              <button
+                className="w-full border-2 border-dashed border-gray-200 rounded-xl p-8 flex flex-col items-center gap-2 text-gray-400 hover:border-[#4845D2]/40 hover:bg-indigo-50/30 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={() => !isReadOnly && fileInputRef.current?.click()}
+                disabled={isReadOnly || uploadProgress !== null}
+              >
+                {uploadProgress !== null ? (
+                  <>
+                    <div className="w-10 h-10 rounded-full border-2 border-[#4845D2]/20 border-t-[#4845D2] animate-spin" />
+                    <div className="text-sm text-[#4845D2] font-medium">Mengupload... {uploadProgress}%</div>
+                  </>
+                ) : (
+                  <>
+                    <Icon n="camera" size={28} />
+                    <div className="text-sm">Foto / upload struk pembelian</div>
+                    {!isReadOnly && <div className="text-xs text-gray-300">Ketuk untuk ambil foto atau pilih file</div>}
+                  </>
+                )}
+              </button>
+            )}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={e => { const f = e.target.files?.[0]; if (f) handleReceiptUpload(f); e.target.value = '' }}
+            />
           </Card>
         </div>
 
@@ -239,6 +313,15 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
       </div>
 
       <Toast message={toast.message} visible={toast.visible} />
+
+      {showReceiptFull && order.receiptImageUrl && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={() => setShowReceiptFull(false)}>
+          <img src={order.receiptImageUrl} alt="Foto struk" className="max-w-full max-h-full rounded-xl object-contain" />
+          <button className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20 transition-colors">
+            <Icon n="close" size={18} />
+          </button>
+        </div>
+      )}
 
       <Modal open={showDelete} onClose={() => setShowDelete(false)} title="Hapus Pesanan" size="sm"
         footer={<><Btn variant="secondary" onClick={() => setShowDelete(false)}>Batal</Btn><Btn variant="danger" onClick={() => { deleteOrder(orderId); onNavigate('/orders') }}>Hapus</Btn></>}>

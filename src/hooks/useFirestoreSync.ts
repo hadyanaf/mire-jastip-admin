@@ -25,17 +25,19 @@ export function useFirestoreSync() {
   const setBatches = useAppStore(s => s.setBatches)
   const setOrders = useAppStore(s => s.setOrders)
   const setCustomers = useAppStore(s => s.setCustomers)
+  const setLocations = useAppStore(s => s.setLocations)
+  const setLabels = useAppStore(s => s.setLabels)
   const setLoading = useAppStore(s => s.setLoading)
   const setActiveBatchId = useAppStore(s => s.setActiveBatchId)
   const activeBatchId = useAppStore(s => s.activeBatchId)
 
   useEffect(() => {
     if (!authed) return
-    const loaded = { batches: false, orders: false, customers: false }
+    const loaded = { batches: false, orders: false, customers: false, locations: false, labels: false }
 
     const done = (key: keyof typeof loaded) => {
       loaded[key] = true
-      if (loaded.batches && loaded.orders && loaded.customers) setLoading(false)
+      if (loaded.batches && loaded.orders && loaded.customers && loaded.locations && loaded.labels) setLoading(false)
     }
 
     const unsubBatches = onSnapshot(
@@ -70,10 +72,30 @@ export function useFirestoreSync() {
       (err) => { console.error('customers sync error:', err); done('customers') }
     )
 
+    const unsubLocations = onSnapshot(
+      query(collection(db, 'locations'), orderBy('name', 'asc')),
+      snap => {
+        setLocations(snap.docs.map(d => d.data().name as string))
+        done('locations')
+      },
+      (err) => { console.error('locations sync error:', err); done('locations') }
+    )
+
+    const unsubLabels = onSnapshot(
+      query(collection(db, 'labels'), orderBy('name', 'asc')),
+      snap => {
+        setLabels(snap.docs.map(d => d.data().name as string))
+        done('labels')
+      },
+      (err) => { console.error('labels sync error:', err); done('labels') }
+    )
+
     return () => {
       unsubBatches()
       unsubOrders()
       unsubCustomers()
+      unsubLocations()
+      unsubLabels()
     }
   }, [authed]) // eslint-disable-line react-hooks/exhaustive-deps
 }

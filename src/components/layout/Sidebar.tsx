@@ -51,8 +51,8 @@ export function Sidebar({ activePage, onNavigate, collapsed, onCollapseToggle, m
     >
       {/* Logo + collapse/close buttons */}
       <div className={cn(
-        'flex items-center gap-3 px-4 py-5 border-b border-white/10 shrink-0',
-        collapsed && 'md:justify-center md:px-0',
+        'flex items-center gap-3 px-4 py-5 border-b border-white/10 shrink-0 overflow-hidden',
+        collapsed && 'md:justify-center md:gap-0 md:px-2',
       )}>
         <div className="w-8 h-8 rounded-xl bg-[#4845D2] flex items-center justify-center shrink-0">
           <Icon n="plane" size={16} className="text-white" />
@@ -64,10 +64,10 @@ export function Sidebar({ activePage, onNavigate, collapsed, onCollapseToggle, m
         {/* Desktop collapse toggle */}
         <button
           onClick={onCollapseToggle}
-          className="hidden md:flex items-center justify-center w-6 h-6 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+          className="hidden md:flex items-center justify-center w-5 h-5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors shrink-0"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          <Icon n={collapsed ? 'chevright' : 'chevleft'} size={14} />
+          <Icon n={collapsed ? 'chevright' : 'chevleft'} size={12} />
         </button>
         {/* Mobile close button */}
         <button
