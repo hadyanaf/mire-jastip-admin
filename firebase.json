@@ -15,6 +15,22 @@
         "source": "**",
         "destination": "/index.html"
       }
+    ],
+    "headers": [
+      {
+        "comment": "Tanpa ini Firebase memberi max-age=3600 ke semua file, termasuk HTML. HTML lama menunjuk ke nama chunk lama, jadi perubahan baru terlihat sejam kemudian.",
+        "source": "**",
+        "headers": [
+          { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
+        ]
+      },
+      {
+        "comment": "Aset _next/static namanya sudah mengandung hash isi, jadi aman di-cache selamanya.",
+        "source": "/_next/static/**",
+        "headers": [
+          { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        ]
+      }
     ]
   }
 }
