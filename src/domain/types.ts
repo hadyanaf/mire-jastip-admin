@@ -70,6 +70,8 @@ export interface Order {
   remainingAmount?: number | null
   notes?: string
   receiptImageUrl?: string
+  /** Draft = belum jadi pesanan sungguhan; nominalnya dikecualikan dari semua agregasi. */
+  isDraft?: boolean
   createdAt: string
 }
 

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useAppStore } from '@/stores/app-store'
 import { AppShell } from '@/components/layout/AppShell'
-import { Card, StatCard, Btn, Avatar, SellerBadge, PaymentBadge, Icon, EmptyState, Modal, Input, Textarea } from '@/components/ui'
+import { Card, StatCard, Btn, Avatar, SellerBadge, PaymentBadge, DraftBadge, Icon, EmptyState, Modal, Input, Textarea } from '@/components/ui'
 import { fmtIDR, fmtDate } from '@/lib/utils'
 import { getCountryByCode } from '@/domain/types'
 
@@ -53,11 +53,11 @@ export function BatchDetailPage({ batchId, activePage, onNavigate, navigateTo }:
       title={batch.name}
       subtitle={`${fmtDate(batch.departureDate)} — ${fmtDate(batch.returnDate)}`}
       actions={
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-nowrap">
           <Btn variant="secondary" size="sm" icon={<Icon n="chevleft" size={15} />} onClick={() => onNavigate('/batches')}>Semua Batch</Btn>
           {isActive && <>
             <Btn variant="secondary" size="sm" icon={<Icon n="edit" size={15} />} onClick={handleEdit}>Edit</Btn>
-            <Btn variant="danger" size="sm" icon={<Icon n="lock" size={15} />} onClick={() => setShowClose(true)}>Tutup Batch</Btn>
+            <Btn variant="warning" size="sm" icon={<Icon n="lock" size={15} />} onClick={() => setShowClose(true)}>Tutup Batch</Btn>
           </>}
           <Btn variant="danger" size="sm" icon={<Icon n="trash" size={15} />} onClick={() => setShowDelete(true)}>Hapus</Btn>
         </div>
@@ -93,7 +93,7 @@ export function BatchDetailPage({ batchId, activePage, onNavigate, navigateTo }:
         </Card>
       )}
 
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
         <h2 className="font-semibold text-gray-800">Pesanan dalam Batch ini ({bOrders.length})</h2>
         {isActive && (
           <Btn size="sm" icon={<Icon n="plus" size={15} />} onClick={() => { setActiveBatchId(batchId); navigateTo({ id: 'orders' }) }}>
@@ -113,11 +113,13 @@ export function BatchDetailPage({ batchId, activePage, onNavigate, navigateTo }:
               >
                 <Avatar name={o.customerName} size="sm" />
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold text-gray-900 truncate">{o.customerName}</div>
+                  <div className="text-sm font-semibold text-gray-900 truncate flex items-center gap-1.5">
+                    <span className="truncate">{o.customerName}</span>{o.isDraft && <DraftBadge />}
+                  </div>
                   <div className="text-xs text-gray-400 truncate">{o.label} · {o.items[0]?.itemName}{o.items.length > 1 ? ` +${o.items.length - 1}` : ''}</div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  <div className="text-sm font-bold text-gray-900">{fmtIDR(o.grandTotalIDR)}</div>
+                  <div className={`text-sm font-bold ${o.isDraft ? 'text-gray-400' : 'text-gray-900'}`}>{fmtIDR(o.grandTotalIDR)}</div>
                   <div className="flex gap-1"><SellerBadge status={o.sellerStatus} /><PaymentBadge status={o.paymentStatus} /></div>
                 </div>
               </div>

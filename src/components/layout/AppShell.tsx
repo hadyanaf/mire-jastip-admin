@@ -52,7 +52,8 @@ export function AppShell({
           collapsed ? 'md:left-16' : 'md:left-60'
         )}
       >
-        <div className="flex items-center justify-between px-4 md:px-6 h-16 gap-4">
+        {/* Title row */}
+        <div className="flex items-center justify-between px-4 md:px-6 h-14 md:h-16 gap-4">
           <div className="flex items-center gap-3 min-w-0">
             {/* Mobile hamburger */}
             <button
@@ -72,13 +73,21 @@ export function AppShell({
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 shrink-0">{actions}</div>
+          {/* Desktop actions */}
+          {actions && <div className="hidden md:flex items-center gap-2 shrink-0">{actions}</div>}
         </div>
+        {/* Mobile actions — scrollable row below title */}
+        {actions && (
+          <div className="flex md:hidden items-center gap-2 px-4 pb-3 pr-6 overflow-x-auto flex-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {actions}
+          </div>
+        )}
       </header>
 
       <main
         className={cn(
-          'transition-all duration-300 pt-16 min-h-screen',
+          'transition-all duration-300 min-h-screen',
+          actions ? 'pt-[6.5rem] md:pt-16' : 'pt-14 md:pt-16',
           'ml-0',
           collapsed ? 'md:ml-16' : 'md:ml-60'
         )}

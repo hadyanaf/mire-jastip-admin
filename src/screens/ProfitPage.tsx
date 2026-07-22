@@ -101,9 +101,11 @@ export function ProfitPage({ activePage, onNavigate }: {
   const batches = useAppStore(s => s.batches)
   const [batchFilter, setBatchFilter] = useState('ALL')
 
-  const filtered = useMemo(() =>
-    batchFilter === 'ALL' ? orders : orders.filter(o => o.batchId === batchFilter),
-    [orders, batchFilter])
+  // Draft tidak pernah ikut analisa profit.
+  const filtered = useMemo(() => {
+    const real = orders.filter(o => !o.isDraft)
+    return batchFilter === 'ALL' ? real : real.filter(o => o.batchId === batchFilter)
+  }, [orders, batchFilter])
 
   const potentialProfit = filtered.reduce((s, o) => s + o.shippingFee, 0)
   const totalRevenue = filtered.reduce((s, o) => s + o.grandTotalIDR, 0)

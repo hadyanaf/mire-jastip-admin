@@ -118,7 +118,7 @@ export function CustomerDetailPage({ customerId, activePage, onNavigate, navigat
   }
 
   const orders = getOrdersForCustomer(customerId).sort((a, b) => String(b.createdAt ?? '').localeCompare(String(a.createdAt ?? '')))
-  const totalSpent = orders.reduce((s, o) => s + o.grandTotalIDR, 0)
+  const totalSpent = orders.filter(o => !o.isDraft).reduce((s, o) => s + o.grandTotalIDR, 0)
 
   const startEdit = () => { setForm({ ...customer }); setEditing(true) }
   const saveEdit = () => { if (form) updateCustomer(customerId, form); setEditing(false) }

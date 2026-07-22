@@ -2,7 +2,7 @@
 
 import { useAppStore } from '@/stores/app-store'
 import { AppShell } from '@/components/layout/AppShell'
-import { Card, StatCard, Btn, Avatar, PaymentBadge, Icon, EmptyState } from '@/components/ui'
+import { Card, StatCard, Btn, Avatar, PaymentBadge, DraftBadge, Icon, EmptyState } from '@/components/ui'
 import { fmtIDR, fmtDate } from '@/lib/utils'
 
 type NavigateTo = (p: { id: string; [k: string]: string }) => void
@@ -26,7 +26,7 @@ export function DashboardPage({ activePage, onNavigate, navigateTo }: {
   return (
     <AppShell activePage={activePage} onNavigate={onNavigate} title="Dashboard" subtitle="Ringkasan bisnis jastip Anda">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Total Pesanan" value={orders.length} icon="📦" accent="bg-indigo-50 text-indigo-500" sub="semua batch" />
+        <StatCard label="Total Pesanan" value={orders.filter(o => !o.isDraft).length} icon="📦" accent="bg-indigo-50 text-indigo-500" sub="semua batch" />
         <StatCard label="Total Pelanggan" value={customers.length} icon="👥" accent="bg-violet-50 text-violet-500" sub="terdaftar" />
         <StatCard label="Potensi Profit" value={fmtIDR(allProfit)} icon="💰" accent="bg-emerald-50 text-emerald-500" sub="semua trip" />
         <StatCard label="Total Terkumpul" value={fmtIDR(allCollected)} icon="✅" accent="bg-sky-50 text-sky-500" sub="sudah dibayar" />
@@ -86,11 +86,13 @@ export function DashboardPage({ activePage, onNavigate, navigateTo }: {
                 >
                   <Avatar name={o.customerName} size="sm" />
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium text-gray-900 truncate">{o.customerName}</div>
+                    <div className="text-sm font-medium text-gray-900 truncate flex items-center gap-1.5">
+                      <span className="truncate">{o.customerName}</span>{o.isDraft && <DraftBadge />}
+                    </div>
                     <div className="text-xs text-gray-400 truncate">{o.label} · {o.items.map(it => it.itemName).join(', ')}</div>
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <div className="text-sm font-semibold text-gray-900">{fmtIDR(o.grandTotalIDR)}</div>
+                    <div className={`text-sm font-semibold ${o.isDraft ? 'text-gray-400' : 'text-gray-900'}`}>{fmtIDR(o.grandTotalIDR)}</div>
                     <PaymentBadge status={o.paymentStatus} />
                   </div>
                 </div>

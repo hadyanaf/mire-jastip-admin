@@ -26,12 +26,12 @@ export function ExportPage({ activePage, onNavigate }: {
   })
 
   const handleExport = () => {
-    const headers = ['Order ID', 'Pelanggan', 'Label', 'Item', 'Total Mata Uang Asing', 'Total IDR', 'Ongkir', 'Grand Total IDR', 'Status Beli', 'Status Bayar', 'Tanggal']
+    const headers = ['Order ID', 'Pelanggan', 'Label', 'Item', 'Total Mata Uang Asing', 'Total IDR', 'Ongkir', 'Grand Total IDR', 'Status Beli', 'Status Bayar', 'Tipe', 'Tanggal']
     const rows = filtered.map(o => [
       o.orderId, o.customerName, o.label || '',
       o.items.map(i => `${i.itemName} x${i.quantity}`).join('; '),
       o.totalPriceForeign, o.totalPriceIDR, o.shippingFee, o.grandTotalIDR,
-      o.sellerStatus, o.paymentStatus, o.createdAt,
+      o.sellerStatus, o.paymentStatus, o.isDraft ? 'DRAFT' : 'ORDER', o.createdAt,
     ])
     const csv = [headers, ...rows].map(r => r.map(c => `"${c}"`).join(',')).join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })

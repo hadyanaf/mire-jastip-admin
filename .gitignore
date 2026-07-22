@@ -1,9 +1,16 @@
 node_modules/
 .next/
+out/
 .env.local
 .env.*.local
 dist/
 build/
+
+# Firebase deploy cache
+.firebase/
+
+# Local tooling config
+.claude/
 *.log
 .DS_Store
 .idea/

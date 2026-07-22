@@ -3,17 +3,17 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import {
-  doc, setDoc, updateDoc, deleteDoc, collection,
+  doc, setDoc, updateDoc, deleteDoc, collection, deleteField,
 } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import type { Batch, Order, Customer, BatchProfit, Country } from '@/domain/types'
 import { COUNTRIES, LIVE_RATES, getCountryByCode } from '@/domain/types'
 
-// Strip undefined so Firestore doesn't reject the payload
-function clean<T extends object>(obj: T): T {
+// Convert undefined → deleteField() so Firestore removes the field; strip nullish-but-not-undefined safely
+function clean<T extends object>(obj: T): object {
   return Object.fromEntries(
-    Object.entries(obj).filter(([, v]) => v !== undefined)
-  ) as T
+    Object.entries(obj).map(([k, v]) => [k, v === undefined ? deleteField() : v])
+  )
 }
 
 interface AppState {
@@ -190,8 +190,9 @@ export const useAppStore = create<AppState>()(
       // ── Derived ──────────────────────────────────────────────────────────────
       getOrdersForBatch: (batchId) => get().orders.filter(o => o.batchId === batchId),
       getOrdersForCustomer: (customerId) => get().orders.filter(o => o.customerId === customerId),
+      // Draft tidak dihitung sebagai pesanan.
       getOrderCountForCustomer: (customerId) =>
-        get().orders.filter(o => o.customerId === customerId).length,
+        get().orders.filter(o => o.customerId === customerId && !o.isDraft).length,
 
       getBatchCountry: (batchId) => {
         const batch = get().batches.find(b => b.batchId === batchId)
@@ -205,7 +206,8 @@ export const useAppStore = create<AppState>()(
       },
 
       calcBatchProfit: (batchId) => {
-        const bOrders = get().orders.filter(o => o.batchId === batchId)
+        // Draft dikecualikan dari seluruh angka profit.
+        const bOrders = get().orders.filter(o => o.batchId === batchId && !o.isDraft)
         const potentialProfit = bOrders.reduce((s, o) => s + o.shippingFee, 0)
         const totalRevenue = bOrders.reduce((s, o) => s + o.grandTotalIDR, 0)
         const collected =

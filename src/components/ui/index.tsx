@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { cn } from '@/lib/utils'
+import { cn, groupNum, reformatNumberInput } from '@/lib/utils'
 
 // ─── Badge ─────────────────────────────────────────────────────────────────────
 const BADGE_VARIANTS = {
@@ -38,6 +38,7 @@ const BTN_VARIANTS = {
   primary:   'bg-[#4845D2] hover:bg-[#3c39b8] text-white shadow-sm shadow-indigo-200',
   secondary: 'bg-white border border-gray-200 hover:bg-gray-50 text-gray-700',
   danger:    'bg-red-600 hover:bg-red-700 text-white',
+  warning:   'bg-orange-500 hover:bg-orange-600 text-white',
   ghost:     'hover:bg-gray-100 text-gray-600',
   success:   'bg-emerald-600 hover:bg-emerald-700 text-white',
   outline:   'border border-[#4845D2] text-[#4845D2] hover:bg-indigo-50',
@@ -68,7 +69,7 @@ export function Btn({ children, variant = 'primary', size = 'md', className, onC
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center font-medium rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center font-medium rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0',
         BTN_VARIANTS[variant],
         BTN_SIZES[size],
         className
@@ -116,8 +117,8 @@ export function Input({ label, value, onChange, placeholder, type = 'text', clas
   step?: string
 }) {
   const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let numericOnly = e.target.value.replace(/\D/g, '')
-    if (numericOnly.length > 7) numericOnly = numericOnly.slice(0, 7)
+    // Reformat + pulihkan caret dulu, baru teruskan digit mentahnya ke parent.
+    const numericOnly = reformatNumberInput(e.target, 7)
     const newEvent = {
       ...e,
       target: { ...e.target, value: numericOnly }
@@ -135,7 +136,7 @@ export function Input({ label, value, onChange, placeholder, type = 'text', clas
       <input
         type={type === 'number' ? 'text' : type}
         inputMode={type === 'number' ? 'numeric' : undefined}
-        value={type === 'number' && value !== '' && value !== undefined ? new Intl.NumberFormat('id-ID').format(Number(value)) : value}
+        value={type === 'number' && value !== '' && value !== undefined ? groupNum(Number(value)) : value}
         onChange={type === 'number' ? handleNumberChange : onChange}
         placeholder={placeholder}
         required={required}
@@ -329,6 +330,10 @@ export function Toggle({ checked, onChange, label }: {
 }
 
 // ─── Status badges ─────────────────────────────────────────────────────────────
+export function DraftBadge() {
+  return <Badge variant="dark">Draft</Badge>
+}
+
 export function SellerBadge({ status }: { status: string }) {
   return (
     <Badge variant={status === 'PURCHASED' ? 'success' : 'warning'}>

@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAppStore } from '@/stores/app-store'
 import { AppShell } from '@/components/layout/AppShell'
-import { Card, Btn, Avatar, Badge, Icon, Divider, Textarea, Modal, Input, Toast } from '@/components/ui'
+import { Card, Btn, Avatar, Badge, DraftBadge, Icon, Divider, Textarea, Modal, Input, Toast } from '@/components/ui'
+import { OrderFormModal } from '@/components/OrderFormModal'
 import { fmtIDR, fmtForeign, fmtDate } from '@/lib/utils'
 
 type NavigateTo = (p: { id: string; [k: string]: string }) => void
@@ -25,6 +26,7 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
   const sym = country.symbol
 
   const [showDelete, setShowDelete] = useState(false)
+  const [showEdit, setShowEdit] = useState(false)
   const [dpInput, setDpInput] = useState<number | string>('')
   const [notesVal, setNotesVal] = useState('')
   const [editNotes, setEditNotes] = useState(false)
@@ -105,6 +107,7 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
       actions={
         <div className="flex gap-2">
           <Btn variant="secondary" size="sm" icon={<Icon n="chevleft" size={15} />} onClick={() => onNavigate('/orders')}>Kembali</Btn>
+          {!isReadOnly && <Btn variant="secondary" size="sm" icon={<Icon n="edit" size={15} />} onClick={() => setShowEdit(true)}>Edit</Btn>}
           {!isReadOnly && <Btn variant="danger" size="sm" icon={<Icon n="trash" size={15} />} onClick={() => setShowDelete(true)}>Hapus</Btn>}
         </div>
       }
@@ -118,6 +121,7 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
               <div>
                 <div className="font-bold text-gray-900 text-lg">{order.customerName}</div>
                 <div className="flex items-center gap-2 mt-1">
+                  {order.isDraft && <DraftBadge />}
                   <Badge variant="purple">{order.label}</Badge>
                   {order.buyLocation && <Badge variant="default"><Icon n="mappin" size={11} />{order.buyLocation}</Badge>}
                   <span className="text-xs text-gray-400">{fmtDate(order.createdAt)}</span>
@@ -160,7 +164,7 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
           <Card>
             <div className="flex items-center justify-between mb-3">
               <div className="font-semibold text-gray-700 text-sm">Catatan Admin</div>
-              {!isReadOnly && !editNotes && <Btn variant="ghost" size="xs" icon={<Icon n="edit" size={13} />} onClick={() => setEditNotes(true)}>Edit</Btn>}
+              {!isReadOnly && !editNotes && <Btn variant="ghost" size="xs" icon={<Icon n="edit" size={13} />} onClick={() => { setNotesVal(order.notes || ''); setEditNotes(true) }}>Edit</Btn>}
             </div>
             {editNotes ? (
               <div className="flex flex-col gap-2">
@@ -233,6 +237,24 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
 
         {/* Right: status */}
         <div className="flex flex-col gap-4">
+          {order.isDraft && (
+            <Card className="border-gray-800/15 bg-gray-50">
+              <div className="flex items-center gap-2 mb-2">
+                <DraftBadge />
+                <span className="text-sm font-semibold text-gray-700">Belum jadi pesanan</span>
+              </div>
+              <p className="text-xs text-gray-500 mb-3">
+                Nominalnya tidak dihitung di profit, pendapatan, maupun total belanja pelanggan.
+              </p>
+              {!isReadOnly && (
+                <Btn size="sm" className="w-full" icon={<Icon n="check" size={15} />}
+                  onClick={() => { updateOrder(orderId, { isDraft: false }); showToast('Draft jadi pesanan') }}>
+                  Jadikan Pesanan
+                </Btn>
+              )}
+            </Card>
+          )}
+
           <Card>
             <div className="font-semibold text-gray-700 text-sm mb-3">Status Pembelian</div>
             <div className="flex flex-col gap-2">
@@ -321,6 +343,10 @@ export function OrderDetailPage({ orderId, activePage, onNavigate, navigateTo }:
             <Icon n="close" size={18} />
           </button>
         </div>
+      )}
+
+      {showEdit && (
+        <OrderFormModal order={order} onClose={() => setShowEdit(false)} onSaved={() => showToast('Pesanan berhasil diperbarui')} />
       )}
 
       <Modal open={showDelete} onClose={() => setShowDelete(false)} title="Hapus Pesanan" size="sm"
